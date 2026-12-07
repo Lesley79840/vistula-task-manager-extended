@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Task Statistics · Vistula Task Manager Extended</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div>
+        <h1>Task Statistics</h1>
+        <p class="subtitle">
+          Implemented by Student ID: <strong id="implementer-id">79826</strong>
+        </p>
+      </div>
+      <div class="nav-actions">
+        <a class="nav-link" href="index.html">Back to Tasks</a>
+        <button id="refresh-stats-btn" class="btn btn-primary" type="button">
+          Refresh Statistics
+        </button>
+      </div>
+    </header>
+
+    <main>
+      <section class="stats-summary" aria-label="Task summary metrics">
+        <div class="stat-item">
+          <span class="stat-label">Total Tasks</span>
+          <span id="stat-total" class="stat-value">0</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">Completed</span>
+          <span id="stat-completed" class="stat-value">0</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">Incomplete</span>
+          <span id="stat-incomplete" class="stat-value">0</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">Completion Rate</span>
+          <span id="stat-percentage" class="stat-value">0%</span>
+        </div>
+      </section>
+
+      <section aria-labelledby="category-breakdown-heading">
+        <h2 id="category-breakdown-heading" style="font-size: 16px; margin: 0 0 10px;">
+          Tasks by Category
+        </h2>
+        <table class="category-stats-table">
+          <thead>
+            <tr>
+              <th>Category</th>
+              <th>Task Count</th>
+            </tr>
+          </thead>
+          <tbody id="category-stats-body">
+            <tr>
+              <td colspan="2">Loading statistics...</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const IMPLEMENTER_STUDENT_ID = "79826";
+    document.getElementById("implementer-id").textContent = IMPLEMENTER_STUDENT_ID;
+
+    let statsDb = null;
+
+    async function initStatsClient() {
+      if (statsDb) return statsDb;
+      const res = await fetch("config.json");
+      if (!res.ok) throw new Error("Unable to load config.json");
+      const cfg = await res.json();
+      statsDb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
+      return statsDb;
+    }
+
+    async function loadStatistics() {
+      const refreshBtn = document.getElementById("refresh-stats-btn");
+      refreshBtn.disabled = true;
+
+      try {
+        const db = await initStatsClient();
+
+        const [
+          { data: categoriesData, error: catErr },
+          { data: tasksData, error: taskErr }
+        ] = await Promise.all([
+          db.from("categories").select("*").order("name", { ascending: true }),
+          db.from("tasks").select("id, completed, category_id")
+        ]);
+
+        if (catErr) throw catErr;
+        if (taskErr) throw taskErr;
+
+        const allTasks = tasksData ?? [];
+        const allCategories = categoriesData ?? [];
+
+        const totalTasks = allTasks.length;
+        const completedTasks = allTasks.filter((t) => Boolean(t.completed)).length;
+        const incompleteTasks = totalTasks - completedTasks;
+        const completionRate =
+          totalTasks === 0 ? 0 : Math.round((completedTasks / totalTasks) * 100);
+
+        document.getElementById("stat-total").textContent = String(totalTasks);
+        document.getElementById("stat-completed").textContent = String(completedTasks);
+        document.getElementById("stat-incomplete").textContent = String(incompleteTasks);
+        document.getElementById("stat-percentage").textContent = `${completionRate}%`;
+
+        const countByCategoryId = new Map();
+        let uncategorizedCount = 0;
+
+        for (const task of allTasks) {
+          if (task.category_id === null || task.category_id === undefined) {
+            uncategorizedCount += 1;
+          } else {
+            const key = Number(task.category_id);
+            countByCategoryId.set(key, (countByCategoryId.get(key) ?? 0) + 1);
+          }
+        }
+
+        const tbody = document.getElementById("category-stats-body");
+        tbody.innerHTML = "";
+
+        for (const cat of allCategories) {
+          const tr = document.createElement("tr");
+          const tdName = document.createElement("td");
+          const tdCount = document.createElement("td");
+          tdName.textContent = cat.name;
+          tdCount.textContent = String(countByCategoryId.get(Number(cat.id)) ?? 0);
+          tr.append(tdName, tdCount);
+          tbody.append(tr);
+        }
+
+        if (uncategorizedCount > 0 || allCategories.length === 0) {
+          const tr = document.createElement("tr");
+          const tdName = document.createElement("td");
+          const tdCount = document.createElement("td");
+          tdName.textContent = "Uncategorized";
+          tdCount.textContent = String(uncategorizedCount);
+          tr.append(tdName, tdCount);
+          tbody.append(tr);
+        }
+      } catch (err) {
+        console.error("Error loading statistics:", err);
+        alert("Could not load statistics from Supabase.");
+      } finally {
+        refreshBtn.disabled = false;
+      }
+    }
+
+    document
+      .getElementById("refresh-stats-btn")
+      .addEventListener("click", loadStatistics);
+
+    document.addEventListener("DOMContentLoaded", loadStatistics);
+  </script>
+</body>
+</html>

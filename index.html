@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vistula Task Manager Extended</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div>
+        <h1>Task Manager</h1>
+        <p class="subtitle">Lesley Muhle  · 79840 ·  Extended REST Workspace</p>
+      </div>
+      <div class="nav-actions">
+        <a class="nav-link" href="statistics.html">Statistics</a>
+        <button id="open-task-modal" class="btn btn-primary" type="button">+ New task</button>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <aside class="sidebar">
+        <section class="filter-group">
+          <h2>Status</h2>
+          <ul class="filter-list" id="status-filters">
+            <li><button class="filter-btn active" type="button" data-status="all">All tasks</button></li>
+            <li><button class="filter-btn" type="button" data-status="incomplete">Incomplete</button></li>
+            <li><button class="filter-btn" type="button" data-status="completed">Completed</button></li>
+          </ul>
+        </section>
+
+        <section class="filter-group">
+          <h2>Categories</h2>
+          <ul class="filter-list" id="category-filters">
+            <li><button class="filter-btn active" type="button" data-category="all">All categories</button></li>
+          </ul>
+
+          <form id="new-category-form" class="category-form">
+            <input
+              id="new-category-name"
+              type="text"
+              placeholder="New category..."
+              aria-label="New category name"
+              required
+            >
+            <button class="btn btn-sm" type="submit">Add</button>
+          </form>
+        </section>
+      </aside>
+
+      <main>
+        <div class="stream-header">
+          <span id="view-summary" class="stream-meta">Showing all tasks</span>
+          <button id="reset-filters" class="btn btn-sm" type="button">Reset filters</button>
+        </div>
+
+        <ul id="task-list" class="task-list"></ul>
+      </main>
+    </div>
+  </div>
+
+  <!-- Create / Edit Task Dialog -->
+  <dialog id="task-dialog" class="modal" aria-labelledby="task-dialog-title">
+    <form id="task-form" class="modal-body">
+      <h2 id="task-dialog-title">New task</h2>
+
+      <label class="field" for="task-title">
+        Title
+        <input id="task-title" type="text" placeholder="e.g. Submit database lab" required>
+      </label>
+
+      <label class="field" for="task-description">
+        Description
+        <input id="task-description" type="text" placeholder="Optional notes">
+      </label>
+
+      <label class="field" for="task-category">
+        Category
+        <select id="task-category">
+          <option value="">Uncategorized</option>
+        </select>
+      </label>
+
+      <div class="modal-actions">
+        <button id="cancel-task-modal" class="btn" type="button">Cancel</button>
+        <button id="submit-task-btn" class="btn btn-primary" type="submit">Save task</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Delete Confirmation Dialog -->
+  <dialog id="delete-dialog" class="modal" aria-labelledby="delete-dialog-title">
+    <div class="modal-body">
+      <h2 id="delete-dialog-title">Delete task?</h2>
+      <p id="delete-dialog-message"></p>
+      <div class="modal-actions">
+        <button id="cancel-delete-btn" class="btn" type="button">Cancel</button>
+        <button id="confirm-delete-btn" class="btn btn-danger" type="button">Delete</button>
+      </div>
+    </div>
+  </dialog>
+</body>
+</html>
